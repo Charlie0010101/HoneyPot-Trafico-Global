@@ -2,7 +2,17 @@
 
 Proyecto personal de ciberseguridad: desplegar un honeypot en un VPS expuesto a internet, recolectar los intentos de ataque durante ~3 semanas y documentar los hallazgos.
 
-> **Estado:** en curso (24 oct - 15 nov 2026). Ver [reportes](reports/).
+> **Estado:** terminado (24 oct - 14 nov 2026). Resultados en el [reporte de cierre](reports/2026-11-14_cierre.md).
+
+## Resultados en una mirada
+
+| | |
+|---|---|
+| Días de recolección | 22 |
+| Conexiones | 744, desde 453 IPs distintas de 70 países |
+| Sesiones que hicieron algo después de entrar | 16 |
+| Campañas identificadas | 4: llave SSH "mdrfckr", gusano de Raspberry Pi, minero Panchan disfrazado de `sshd` y bots de reconocimiento |
+| Archivos maliciosos capturados | 3, guardados como evidencia y analizados sin ejecutarlos |
 
 ## Objetivo
 
@@ -10,20 +20,19 @@ Observar y documentar qué intentan los atacantes contra un servidor expuesto (S
 
 ## Preguntas a responder
 
-1. ¿Qué usuarios y contraseñas se prueban más?
-2. ¿De dónde vienen los intentos (países, ASN)?
-3. ¿Qué comandos ejecutan si "entran"?
-4. ¿Qué rutas web buscan?
+1. ¿Qué usuarios y contraseñas se prueban más? → [respondida](reports/2026-11-14_cierre.md#credenciales-más-probadas)
+2. ¿De dónde vienen los intentos (países, ASN)? → [respondida](reports/2026-11-14_cierre.md#de-dónde-vinieron)
+3. ¿Qué comandos ejecutan si "entran"? → [respondida](reports/2026-11-14_cierre.md#las-4-campañas)
+4. ¿Qué rutas web buscan? → parcial: la página señuelo no se montó
 
 ## Arquitectura
 
 ```
 Internet
    │
-   ├── :22      ──► Docker (red honeynet, sin salida) ──► Cowrie  (señuelo SSH)
-   ├── :40222   ──► SSH real (solo llave, sin contraseña)
-   ├── :80/443  ──► (fase 2) contenedor con página señuelo
-   └── :25565   ──► Servidor DB
+   ├── :22             ──► Docker (red honeynet, sin salida) ──► Cowrie  (señuelo SSH)
+   ├── :<PUERTO_SSH>   ──► SSH real (solo llave, sin contraseña)
+   └── :25565          ──► Servidor de Minecraft (servicio real, aparte)
 
 Host ──(cron diario)──► script de resumen ──► Telegram (resumen + logs .gz)
 ```
@@ -51,9 +60,11 @@ Host ──(cron diario)──► script de resumen ──► Telegram (resumen 
 ├── config/
 │   └── honeynet-block.service   # regla persistente de bloqueo de salida
 ├── scripts/
-│   └── honeypot_report.py       # resumen diario a Telegram
+│   ├── honeypot_report.py       # resumen diario a Telegram
+│   └── analizar.py              # análisis de logs: enriquece IPs y marca lo no confirmado
 └── reports/
-    └── 2026-10-24.md            # reporte diario / semanal
+    ├── 2026-10-24.md            # montaje y puesta en marcha
+    └── 2026-11-14_cierre.md     # cierre: resultados, campañas, MITRE e IOC
 ```
 
 ## Calendario
@@ -63,18 +74,17 @@ Host ──(cron diario)──► script de resumen ──► Telegram (resumen 
 | 24-25 oct | Diseño | Hecho |
 | 26-28 oct | Montaje (SSH, firewall, Cowrie, bloqueo de salida) | Adelantado: terminado el 24 oct |
 | 29-31 oct | Bot de Telegram y pruebas | Adelantado: terminado el 24 oct |
-| 1 nov | Checkpoint con primeros datos | Pendiente |
-| 2-8 nov | Recolección + página señuelo | Pendiente |
-| 9-12 nov | Análisis de datos y gráficas | Pendiente |
-| 13-14 nov | Reporte final | Pendiente |
-| 15 nov | Cierre y apagado | Pendiente |
+| 24 oct - 14 nov | Recolección | Hecho (22 días) |
+| — | Página señuelo web | No se hizo |
+| dic 2026 | Análisis y reporte final | Hecho |
+| 14 nov | Cierre y apagado | Hecho |
 
 ## Ética y alcance
 
 - Solo se ataca/observa infraestructura propia, con datos totalmente inventados.
-- No se publican IPs de atacantes ni logs crudos: solo estadísticas agregadas.
-- No hay credenciales, tokens ni IPs del servidor real en este repositorio.
+- Publico estadísticas agregadas y hashes de los archivos capturados, que sirven como indicadores para otros analistas.
 
 ## Reportes
 
 - [2026-10-24: montaje y puesta en marcha](reports/2026-10-24.md)
+- [2026-11-14: cierre del proyecto](reports/2026-11-14_cierre.md)
